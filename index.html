@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Invoice Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<style>
+:root{--bg:#f3f2fb;--card:#fff;--soft:#f5f4fd;--ink:#1d1b31;--mute:#6b6888;--line:#e4e2f3;--brand:#6c4cf1;--grad:linear-gradient(135deg,#6c4cf1,#b843d6);--shadow:0 10px 30px rgba(60,40,140,.09);color-scheme:light}
+[data-theme=dark]{--bg:#0f0e1a;--card:#1a1930;--soft:#232242;--ink:#eeecff;--mute:#a9a6cc;--line:#312f52;--shadow:0 10px 30px rgba(0,0,0,.35);color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;padding-left:220px;font:15px/1.5 'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);color:var(--ink);transition:background .35s,color .35s}
+header{position:fixed;inset:0 auto 0 0;width:220px;padding:24px 14px;background:var(--card);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:28px;z-index:5}
+h1{margin:0;font-size:23px;font-weight:800;line-height:1.15;color:var(--brand)}
+h2{display:flex;align-items:center;gap:9px;margin:0 0 14px;font-size:17px}
+h2:before{content:'';width:6px;height:20px;border-radius:9px;background:var(--grad)}
+nav{display:flex;flex-direction:column;gap:6px}nav i{font-style:normal;margin-right:8px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button,input,select,textarea{font:inherit;color:inherit;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--soft)}
+input,select,textarea{width:100%;min-width:0}
+input:focus,select:focus,textarea:focus{outline:3px solid rgba(108,76,241,.35);border-color:var(--brand)}
+input[type=color]{height:46px;padding:5px}
+button{cursor:pointer;font-weight:600;background:var(--card);transition:transform .18s,box-shadow .18s}
+button:hover{transform:translateY(-2px);box-shadow:var(--shadow)}button:active{transform:scale(.95)}
+.main,nav button.on{background:var(--grad);color:#fff;border-color:transparent}
+nav button{text-align:left;border-color:transparent}
+[data-a^=del],[data-a=remove]{color:#e0456b}
+label{display:block;flex:1 1 150px;font-size:13px;font-weight:600;color:var(--mute)}label>*{color:var(--ink);margin-top:4px;font-weight:400}
+.view{display:none;padding:24px;max-width:1300px;margin:auto}.view.show{display:block}
+#edit.show{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start}
+section,.box{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;margin-bottom:16px;box-shadow:var(--shadow)}
+.view.show section,.view.show>.box:not(#paper){animation:in .45s backwards}
+section:nth-child(2){animation-delay:.06s!important}section:nth-child(3){animation-delay:.12s!important}
+.item,.cols{display:grid;grid-template-columns:1fr 70px 105px;gap:8px}
+.cols{padding:0 11px 4px;font-size:13px;color:var(--mute)}
+.item{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:10px;animation:in .25s}
+.item input{background:var(--card)}.item div{grid-column:1/-1;justify-content:space-between}.item button{padding:5px 10px;font-size:13px}
+.out{opacity:0;transform:translateX(40px);transition:.2s}
+.bar{position:sticky;bottom:12px;z-index:4;display:flex;flex-wrap:wrap;gap:8px;padding:12px;background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow)}.bar button{flex:1 1 auto}
+canvas{background:#fff;border:2px dashed #b9b4e6;border-radius:12px;width:100%;max-width:320px;touch-action:none}
+#paper{--ac:#6c4cf1;position:sticky;top:20px;max-height:calc(100vh - 40px);overflow:auto;background:#fff;color:#1d1b31;padding:32px;min-height:600px;border-radius:14px;border-top:8px solid var(--ac);overflow-wrap:anywhere}
+#paper h3{margin:0;font-size:34px;font-weight:800;color:var(--ac)}
+#paper table{width:100%;border-collapse:collapse;margin:20px 0}#paper th{background:#f3f2f8}
+#paper td,#paper th{padding:10px 8px;text-align:right;border-bottom:1px solid #e8e7ef}#paper td:first-child,#paper th:first-child{text-align:left}
+#paper img{max-width:150px;max-height:80px}
+.head{display:flex;justify-content:space-between;gap:12px}.head>div:last-child,.sum{text-align:right}.pre{white-space:pre-wrap}
+#bal{display:inline-block;margin-top:10px;padding:9px 16px;border-radius:10px;background:var(--ac);color:#fff;font-size:17px}
+#paper.band .head{background:var(--ac);color:#fff;margin:-32px -32px 0;padding:28px 32px}#paper.band h3{color:#fff}
+#paper.minimal{font-family:Georgia,serif;border-top:0}#paper.minimal h3{color:#111;font-weight:400}.minimal .head{border-bottom:3px solid var(--ac);padding-bottom:12px}
+.line{justify-content:space-between;border-bottom:1px solid var(--line);padding:12px 4px}
+#dash.show{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;align-content:start}#dash b{display:block;font-size:26px;color:var(--brand)}
+.flash{animation:flash .45s}
+#toast{position:fixed;bottom:96px;left:50%;transform:translate(-50%,30px);opacity:0;visibility:hidden;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;transition:.35s cubic-bezier(.3,1.6,.5,1);z-index:9}
+#toast.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
+dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:var(--shadow);animation:in .25s}dialog::backdrop{background:rgba(12,10,30,.55)}
+@keyframes in{from{opacity:0;transform:translateY(16px)}}
+@keyframes flash{50%{transform:scale(1.12)}}
+@media(max-width:900px){body{padding:0 0 84px}header{position:static;width:auto;border:0;padding:16px}
+nav{position:fixed;inset:auto 0 0 0;flex-direction:row;gap:4px;background:var(--card);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:6}
+nav button{flex:1;text-align:center;font-size:11px;padding:6px 2px}nav i{display:block;margin:0;font-size:18px}
+.view{padding:12px}#edit.show{grid-template-columns:1fr}.bar{bottom:78px}.bar button{padding:8px}
+#paper{position:static;max-height:none;padding:16px;font-size:13px}#paper.band .head{margin:-16px -16px 0;padding:18px 16px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media print{header,#edit>div:first-child,#toast,.view:not(#edit){display:none!important}body{padding:0!important;background:#fff}#edit{display:block!important;padding:0}#paper{position:static!important;max-height:none!important;overflow:visible!important;min-height:0;border-radius:0;box-shadow:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<header>
+ <h1>Invoice Generator</h1>
+ <nav>
+  <button data-a="tab" data-i="edit"><i>✏️</i>Editor</button>
+  <button data-a="tab" data-i="hist"><i>📄</i>Invoices</button>
+  <button data-a="tab" data-i="saved"><i>⭐</i>Saved</button>
+  <button data-a="tab" data-i="dash"><i>📊</i>Dashboard</button>
+  <button data-a="theme"><i>🌓</i>Dark / Light</button>
+ </nav>
+</header>
+
+<main id="edit" class="view show">
+<div>
+ <section><h2>Your business</h2><div class="row">
+  <label>Name<input data-k="bn"></label><label>Email<input data-k="be" type="email"></label>
+  <label>Phone<input data-k="bp"></label><label>Address<textarea data-k="ba"></textarea></label>
+  <label>Logo<input type="file" accept="image/*" id="logo"></label><button data-a="nologo">Remove logo</button>
+ </div></section>
+ <section><h2>Client</h2><div class="row">
+  <label>Saved client<select id="pickC"></select></label>
+  <label>Name<input data-k="cn"></label><label>Email<input data-k="ce" type="email"></label>
+  <label>Address<textarea data-k="ca"></textarea></label><button data-a="saveC">Save client</button>
+ </div></section>
+ <section><h2>Invoice details</h2><div class="row">
+  <label>Number<input data-k="num"></label><label>Issue date<input type="date" data-k="date"></label><label>Due date<input type="date" data-k="due"></label>
+  <label>Currency<select data-k="cur"><option>PKR<option>USD<option>EUR<option>GBP<option>INR<option>AED</select></label>
+  <label>Status<select data-k="status"><option>Draft<option>Unpaid<option>Paid<option>Overdue</select></label>
+ </div></section>
+ <section><h2>Items</h2><div class="cols"><span>Description</span><span>Qty</span><span>Price</span></div><div id="items"></div>
+  <p class="row"><button class="main" data-a="add">Add item</button><label>Add a saved item<select id="pickI"></select></label></p>
+  <div class="row">
+   <label>Discount<input type="number" min="0" data-k="disc"></label><label>Discount type<select data-k="dtype"><option value="%">Percent<option value="fixed">Fixed amount</select></label>
+   <label>Tax %<input type="number" min="0" data-k="tax"></label><label>Shipping<input type="number" min="0" data-k="ship"></label><label>Amount paid<input type="number" min="0" data-k="paid"></label>
+  </div>
+ </section>
+ <section><h2>Notes and signature</h2>
+  <label>Notes<textarea data-k="notes"></textarea></label><label>Payment terms<textarea data-k="terms"></textarea></label>
+  <p>Draw your signature:</p><canvas id="pad" width="320" height="100"></canvas>
+  <div class="row"><label>Or upload it<input type="file" accept="image/*" id="sigfile"></label><button data-a="nosig">Clear signature</button></div>
+ </section>
+ <section><div class="row">
+  <label>Template<select data-k="tpl"><option value="classic">Classic<option value="band">Color band<option value="minimal">Minimal</select></label>
+  <label>Accent color<input type="color" data-k="accent"></label></div>
+ </section>
+<div class="bar"><button class="main" data-a="save">Save invoice</button><button data-a="fresh">New invoice</button><button data-a="pdf">Download PDF</button><button data-a="print">Print</button><button data-a="email">Email</button></div>
+</div>
+<div id="paper" class="box"></div>
+</main>
+
+<main id="hist" class="view">
+ <p class="row"><input id="search" placeholder="Search number, client or status"><button data-a="csv">Export CSV</button><button data-a="backup">Backup data</button><label>Restore backup<input type="file" id="restore" accept=".json"></label></p>
+ <div id="list" class="box"></div>
+</main>
+<main id="saved" class="view"><div class="box"><h2>Clients</h2><div id="clients"></div></div><div class="box"><h2>Items</h2><div id="saveditems"></div></div></main>
+<main id="dash" class="view"></main>
+
+<dialog id="dlg"><form method="dialog"><p id="msg"></p><button value="no">Cancel</button> <button class="main" value="yes">Yes, continue</button></form></dialog>
+<div id="toast" role="status"></div>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const day=(n=0)=>{const d=new Date();d.setDate(d.getDate()+n);return d.toLocaleDateString('en-CA')};
+const n=x=>Math.max(0,+x||0),r=x=>Math.round(x*100)/100;
+const money=(x,c)=>{try{return new Intl.NumberFormat('en',{style:'currency',currency:c}).format(x)}catch{return c+' '+x}};
+let db={inv:[],cli:[],itm:[],cur:null,theme:'light'},f,dirty=false,timer;
+try{Object.assign(db,JSON.parse(localStorage.getItem('invoiceApp'))||{})}catch{}
+
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(timer);timer=setTimeout(()=>e.classList.remove('show'),2800)}
+function store(){db.cur=f;try{localStorage.setItem('invoiceApp',JSON.stringify(db));return true}catch{toast('Could not save in this browser. Use a smaller image or open the downloaded file.');return false}}
+function ask(t,yes){const d=$('#dlg');$('#msg').textContent=t;d.returnValue='';d.onclose=()=>d.returnValue==='yes'&&yes();d.showModal()}
+
+function nextNum(){const m=Math.max(0,...db.inv.map(v=>+(String(v.num).match(/\d+$/)||[0])[0]));return 'INV-'+String(m+1).padStart(4,'0')}
+function blank(o={}){return{id:Date.now()+'',num:nextNum(),date:day(),due:day(14),cur:o.cur||'PKR',status:'Draft',bn:o.bn||'',be:o.be||'',bp:o.bp||'',ba:o.ba||'',logo:o.logo||'',cn:'',ce:'',ca:'',items:[{d:'',q:1,p:0}],dtype:'%',disc:0,tax:0,ship:0,paid:0,notes:'',terms:o.terms||'',sig:o.sig||'',tpl:o.tpl||'classic',accent:o.accent||'#6c4cf1'}}
+
+function calc(v){const sub=v.items.reduce((a,i)=>a+r(n(i.q)*n(i.p)),0);const disc=r(v.dtype==='%'?sub*Math.min(n(v.disc),100)/100:Math.min(n(v.disc),sub));const tax=r((sub-disc)*n(v.tax)/100);const total=r(sub-disc+tax+n(v.ship));const paid=v.status==='Paid'?total:Math.min(n(v.paid),total);return{sub,disc,tax,ship:n(v.ship),total,paid,bal:r(total-paid)}}
+const stat=v=>v.status==='Unpaid'&&v.due&&v.due<day()?'Overdue':v.status;
+
+let lastBal;
+function preview(){const t=calc(f),m=x=>money(x,f.cur),p=$('#paper');p.className='box '+f.tpl;p.style.setProperty('--ac',f.accent);
+p.innerHTML=`<div class="head"><div>${f.logo?`<img src="${esc(f.logo)}" alt="Logo"><br>`:''}<b>${esc(f.bn||'Your business')}</b><div class="pre">${esc([f.be,f.bp,f.ba].filter(Boolean).join('\n'))}</div></div><div><h3>Invoice</h3>${esc(f.num)}<br>Issued: ${esc(f.date)}<br>Due: ${esc(f.due)}<br>${esc(stat(f))}</div></div>
+<p><b>Bill to</b><br>${esc(f.cn||'Client name')}<br><span class="pre">${esc([f.ce,f.ca].filter(Boolean).join('\n'))}</span></p>
+<table><tr><th>Description<th>Qty<th>Price<th>Total</tr>${f.items.map(i=>`<tr><td>${esc(i.d)}<td>${n(i.q)}<td>${m(n(i.p))}<td>${m(n(i.q)*n(i.p))}</tr>`).join('')}</table>
+<div class="sum">Subtotal: ${m(t.sub)}<br>Discount: -${m(t.disc)}<br>Tax: ${m(t.tax)}<br>Shipping: ${m(t.ship)}<br><b>Total: ${m(t.total)}</b><br>Paid: ${m(t.paid)}<br><b id="bal">Balance due: ${m(t.bal)}</b></div>
+${f.notes?`<p class="pre"><b>Notes</b>\n${esc(f.notes)}</p>`:''}${f.terms?`<p class="pre"><b>Payment terms</b>\n${esc(f.terms)}</p>`:''}${f.sig?`<p><img src="${esc(f.sig)}" alt="Signature"><br>Authorised signature</p>`:''}`;
+if(lastBal!==undefined&&lastBal!==t.bal)$('#bal').classList.add('flash');lastBal=t.bal}
+
+function rows(){$('#items').innerHTML=f.items.map((x,i)=>`<div class="item"><input data-i="${i}" data-f="d" value="${esc(x.d)}" placeholder="Description" aria-label="Description"><input type="number" min="0" data-i="${i}" data-f="q" value="${esc(x.q)}" aria-label="Quantity"><input type="number" min="0" data-i="${i}" data-f="p" value="${esc(x.p)}" aria-label="Price"><div class="row"><b id="t${i}">${money(n(x.q)*n(x.p),f.cur)}</b><span><button data-a="up" data-i="${i}" title="Move up">↑</button> <button data-a="down" data-i="${i}" title="Move down">↓</button> <button data-a="copy" data-i="${i}">Duplicate</button> <button data-a="saveI" data-i="${i}">Save item</button> <button data-a="del" data-i="${i}">Delete</button></span></div></div>`).join('')}
+
+function pad(){const c=$('#pad'),x=c.getContext&&c.getContext('2d');if(!x)return;x.clearRect(0,0,320,100);if(f.sig){const im=new Image;im.onload=()=>{const s=Math.min(320/im.width,100/im.height);x.drawImage(im,0,0,im.width*s,im.height*s)};im.src=f.sig}}
+function fill(){$$('[data-k]').forEach(e=>e.value=f[e.dataset.k]);$('#logo').value=$('#sigfile').value='';rows();pad();preview()}
+function lists(){
+$('#pickC').innerHTML='<option value="">Choose…</option>'+db.cli.map((c,i)=>`<option value="${i}">${esc(c.cn)}</option>`).join('');
+$('#pickI').innerHTML='<option value="">Choose…</option>'+db.itm.map((c,i)=>`<option value="${i}">${esc(c.d)}</option>`).join('');
+$('#clients').innerHTML=db.cli.map((c,i)=>`<div class="row line"><span>${esc(c.cn)} ${esc(c.ce)}</span><span><button data-a="useC" data-i="${i}">Use</button> <button data-a="delC" data-i="${i}">Delete</button></span></div>`).join('')||'No saved clients yet. Press “Save client” in the Editor.';
+$('#saveditems').innerHTML=db.itm.map((c,i)=>`<div class="row line"><span>${esc(c.d)} — ${n(c.p)}</span><span><button data-a="useI" data-i="${i}">Add to invoice</button> <button data-a="delI" data-i="${i}">Delete</button></span></div>`).join('')||'No saved items yet. Press “Save item” on a row.';
+const q=$('#search').value.toLowerCase();
+$('#list').innerHTML=db.inv.map((v,i)=>[v,i]).filter(([v])=>[v.num,v.cn,stat(v)].join(' ').toLowerCase().includes(q)).map(([v,i])=>`<div class="row line"><span><b>${esc(v.num)}</b> ${esc(v.cn)} · ${money(calc(v).total,v.cur)} · ${esc(stat(v))}</span><span><button data-a="open" data-i="${i}">Edit</button> <button data-a="dup" data-i="${i}">Duplicate</button> <button data-a="remove" data-i="${i}">Delete</button></span></div>`).join('')||'No invoices found.';
+const g={};db.inv.filter(v=>v.status!=='Draft').forEach(v=>{const t=calc(v),o=g[v.cur]||={b:0,p:0,u:0,c:0};o.b+=t.total;o.p+=t.paid;o.u+=t.bal;o.c++});
+$('#dash').innerHTML=Object.entries(g).map(([c,o])=>`<div class="box"><h2>${esc(c)} (${o.c} invoices)</h2><p>Total billed: <b>${money(o.b,c)}</b></p><p>Paid: <b>${money(o.p,c)}</b></p><p>Unpaid: <b>${money(o.u,c)}</b></p></div>`).join('')||'<div class="box">Save an invoice with status Unpaid or Paid to see totals.</div>'}
+
+function change(){dirty=true;preview();store()}
+function redo(){rows();change()}
+function tab(id){$$('.view').forEach(e=>e.classList.toggle('show',e.id===id));$$('nav [data-a=tab]').forEach(b=>b.classList.toggle('on',b.dataset.i===id));lists()}
+function load(v,msg){const go=()=>{f=structuredClone(v);fill();dirty=false;store();tab('edit');toast(msg)};dirty?ask('Discard unsaved changes?',go):go()}
+function check(){const bad=[f.disc,f.tax,f.ship,f.paid,...f.items.flatMap(i=>[i.q,i.p])].some(x=>+x<0);
+const e=!f.bn.trim()?'Enter your business name':!f.cn.trim()?'Enter the client name':!f.num.trim()?'Enter an invoice number':!f.items.length||f.items.some(i=>!i.d.trim()||!(+i.q>0))?'Each item needs a description and a quantity above 0':bad?'Numbers cannot be negative':f.dtype==='%'&&+f.disc>100?'Discount cannot exceed 100%':!f.date||!f.due||f.due<f.date?'Check the dates':+f.paid>calc(f).total?'Amount paid is more than the total':'';
+if(e){tab('edit');toast(e)}return !e}
+function file(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast(name+' downloaded')}
+function removeFrom(list,i,label){ask('Delete this '+label+'?',()=>{db[list].splice(i,1);store();lists();toast('Deleted')})}
+function addSaved(i){f.items=f.items.filter(x=>x.d||+x.p);f.items.push({...db.itm[i]});redo();toast('Item added')}
+function useClient(i){Object.assign(f,db.cli[i]);fill();change();toast('Client added')}
+
+const A={
+tab,
+theme(){db.theme=db.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=db.theme;store();toast(db.theme+' theme on')},
+add(){f.items.push({d:'',q:1,p:0});redo();toast('Item added')},
+copy(i){f.items.splice(+i+1,0,{...f.items[i]});redo();toast('Item duplicated')},
+del(i,b){ask('Delete this item?',()=>{b.closest('.item').classList.add('out');setTimeout(()=>{f.items.splice(i,1);redo();toast('Item deleted')},200)})},
+up(i){move(+i,-1)},down(i){move(+i,1)},
+saveI(i){const x=f.items[i];if(!x.d.trim())return toast('Add a description first');db.itm=db.itm.filter(y=>y.d!==x.d);db.itm.push({...x});store();lists();toast('Item saved')},
+saveC(){if(!f.cn.trim())return toast('Enter the client name first');db.cli=db.cli.filter(c=>c.cn!==f.cn);db.cli.push({cn:f.cn,ce:f.ce,ca:f.ca});store();lists();toast('Client saved')},
+useC(i){useClient(i);tab('edit')},useI(i){addSaved(i);tab('edit')},
+delC(i){removeFrom('cli',i,'client')},delI(i){removeFrom('itm',i,'item')},remove(i){removeFrom('inv',i,'invoice')},
+nologo(){f.logo='';$('#logo').value='';change();toast('Logo removed')},
+nosig(){f.sig='';$('#sigfile').value='';pad();change();toast('Signature cleared')},
+save(){if(!check())return;if(db.inv.some(v=>v.num===f.num&&v.id!==f.id))return toast('That invoice number is already used');const i=db.inv.findIndex(v=>v.id===f.id),v=structuredClone(f);i<0?db.inv.push(v):db.inv[i]=v;if(store()){dirty=false;lists();toast('Invoice saved')}},
+fresh(){load(blank(f),'New invoice ready')},
+open(i){load(db.inv[i],'Invoice opened')},
+dup(i){load({...db.inv[i],id:Date.now()+'',num:nextNum(),date:day(),due:day(14),status:'Draft',paid:0},'Copy created. Press Save to keep it.')},
+print(){if(check()){toast('Opening print window');print()}},
+pdf(){if(!check())return;if(!window.html2pdf)return toast('PDF needs internet. Or use Print, then “Save as PDF”.');const c=$('#paper').cloneNode(true);Object.assign(c.style,{width:'720px',margin:'0',position:'static',maxHeight:'none',minHeight:'0',overflow:'visible',boxShadow:'none',borderRadius:'0'});toast('Making your PDF…');html2pdf().set({margin:8,filename:f.num.replace(/[^\w-]/g,'_')+'.pdf',html2canvas:{scale:2},jsPDF:{format:'a4'}}).from(c).save().then(()=>toast('PDF downloaded'),()=>toast('PDF failed. Use Print instead.'))},
+email(){if(!check())return;if(!/^\S+@\S+\.\S+$/.test(f.ce))return toast('Enter a valid client email');location.href=`mailto:${encodeURIComponent(f.ce)}?subject=${encodeURIComponent('Invoice '+f.num+' from '+f.bn)}&body=${encodeURIComponent(`Hello ${f.cn},\n\nPlease find invoice ${f.num} attached.\nBalance due: ${money(calc(f).bal,f.cur)}\nDue date: ${f.due}\n\nThank you,\n${f.bn}`)}`;toast('Remember to attach the PDF')},
+csv(){if(!db.inv.length)return toast('Save an invoice first');const q=x=>{let s=String(x);if(/^[=+\-@]/.test(s))s="'"+s;return'"'+s.replace(/"/g,'""')+'"'};file('invoices.csv','\ufeff'+[['Number','Date','Due','Client','Status','Currency','Total','Paid','Balance'],...db.inv.map(v=>{const t=calc(v);return[v.num,v.date,v.due,v.cn,stat(v),v.cur,t.total,t.paid,t.bal]})].map(a=>a.map(q).join(',')).join('\r\n'),'text/csv')},
+backup(){file('invoice-backup-'+day()+'.json',JSON.stringify(db),'application/json')}
+};
+function move(i,d){const j=i+d,a=f.items;if(j<0||j>=a.length)return toast('Already at the '+(d<0?'top':'bottom'));[a[i],a[j]]=[a[j],a[i]];redo();toast('Item moved')}
+
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)A[b.dataset.a](b.dataset.i,b)});
+document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
+if(d.k){f[d.k]=t.value;if(d.k==='cur')rows();change()}
+else if(d.f){const x=f.items[d.i];x[d.f]=t.value;$('#t'+d.i).textContent=money(n(x.q)*n(x.p),f.cur);change()}
+else if(t.id==='search')lists();
+if(t.type==='number'&&+t.value<0)toast('Numbers cannot be negative')});
+$('#pickC').onchange=e=>e.target.value!==''&&useClient(e.target.value);
+$('#pickI').onchange=e=>{if(e.target.value!==''){addSaved(e.target.value);e.target.value=''}};
+function image(input,key){input.onchange=()=>{const file=input.files[0];if(!file)return;const im=new Image,url=URL.createObjectURL(file);
+im.onload=()=>{const s=Math.min(1,320/im.width,200/im.height),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);f[key]=c.toDataURL();URL.revokeObjectURL(url);pad();change();toast('Image added')};
+im.onerror=()=>toast('That file is not a picture');im.src=url}}
+image($('#logo'),'logo');image($('#sigfile'),'sig');
+const c=$('#pad');let drawing=false;
+const at=e=>{const b=c.getBoundingClientRect();return[(e.clientX-b.left)*320/b.width,(e.clientY-b.top)*100/b.height]};
+c.onpointerdown=e=>{drawing=true;c.setPointerCapture(e.pointerId);const x=c.getContext('2d');x.lineWidth=2;x.lineCap='round';x.beginPath();x.moveTo(...at(e))};
+c.onpointermove=e=>{if(drawing){const x=c.getContext('2d');x.lineTo(...at(e));x.stroke()}};
+c.onpointerup=c.onpointercancel=()=>{if(drawing){drawing=false;f.sig=c.toDataURL();change();toast('Signature added')}};
+$('#restore').onchange=async e=>{const input=e.target;try{const d=JSON.parse(await input.files[0].text());const ok=v=>v&&Array.isArray(v.items);if(![d.inv,d.cli,d.itm].every(Array.isArray)||!d.inv.every(ok))throw 0;
+ask('Replace all current data with this backup?',()=>{db=d;f=ok(d.cur)?d.cur:blank();document.documentElement.dataset.theme=db.theme;fill();dirty=false;store();lists();toast('Backup restored')})}catch{toast('That is not a valid backup file')}input.value=''};
+
+document.documentElement.dataset.theme=db.theme;
+f=db.cur||blank();dirty=!!(f.cn||f.items[0]?.d)&&JSON.stringify(f)!==JSON.stringify(db.inv.find(v=>v.id===f.id));fill();tab("edit");
+</script>
+</body>
+</html>
