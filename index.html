@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'none'; base-uri 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Invoice Generator</title>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
@@ -63,6 +64,7 @@ nav button{flex:1;text-align:center;font-size:11px;padding:6px 2px}nav i{display
 #paper{position:static;max-height:none;padding:16px;font-size:13px}#paper.band .head{margin:-16px -16px 0;padding:18px 16px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media print{header,#edit>div:first-child,#toast,.view:not(#edit){display:none!important}body{padding:0!important;background:#fff}#edit{display:block!important;padding:0}#paper{position:static!important;max-height:none!important;overflow:visible!important;min-height:0;border-radius:0;box-shadow:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+footer{text-align:center;padding:20px;font-size:13px}footer a{color:var(--brand);margin:0 8px;display:inline-block}[data-a=wipe]{color:#e0456b}@media print{footer{display:none}}
 </style>
 </head>
 <body>
@@ -116,12 +118,13 @@ nav button{flex:1;text-align:center;font-size:11px;padding:6px 2px}nav i{display
 </main>
 
 <main id="hist" class="view">
- <p class="row"><input id="search" placeholder="Search number, client or status"><button data-a="csv">Export CSV</button><button data-a="backup">Backup data</button><label>Restore backup<input type="file" id="restore" accept=".json"></label></p>
+ <p class="row"><input id="search" placeholder="Search number, client or status"><button data-a="csv">Export CSV</button><button data-a="backup">Backup data</button><button data-a="wipe">Delete all data</button><label>Restore backup<input type="file" id="restore" accept=".json"></label></p>
  <div id="list" class="box"></div>
 </main>
 <main id="saved" class="view"><div class="box"><h2>Clients</h2><div id="clients"></div></div><div class="box"><h2>Items</h2><div id="saveditems"></div></div></main>
 <main id="dash" class="view"></main>
 
+<footer>Your invoices are saved only in this browser.<br><a href="about.html">About & Contact</a><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Use</a><a href="articles.html">Articles</a></footer>
 <dialog id="dlg"><form method="dialog"><p id="msg"></p><button value="no">Cancel</button> <button class="main" value="yes">Yes, continue</button></form></dialog>
 <div id="toast" role="status"></div>
 
@@ -130,7 +133,7 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const day=(n=0)=>{const d=new Date();d.setDate(d.getDate()+n);return d.toLocaleDateString('en-CA')};
 const n=x=>Math.max(0,+x||0),r=x=>Math.round(x*100)/100;
-const money=(x,c)=>{try{return new Intl.NumberFormat('en',{style:'currency',currency:c}).format(x)}catch{return c+' '+x}};
+const money=(x,c)=>{try{return new Intl.NumberFormat('en',{style:'currency',currency:c}).format(x)}catch{return esc(c)+' '+x}};
 let db={inv:[],cli:[],itm:[],cur:null,theme:'light'},f,dirty=false,timer;
 try{Object.assign(db,JSON.parse(localStorage.getItem('invoiceApp'))||{})}catch{}
 
@@ -200,6 +203,7 @@ print(){if(check()){toast('Opening print window');print()}},
 pdf(){if(!check())return;if(!window.html2pdf)return toast('PDF needs internet. Or use Print, then “Save as PDF”.');const c=$('#paper').cloneNode(true);Object.assign(c.style,{width:'720px',margin:'0',position:'static',maxHeight:'none',minHeight:'0',overflow:'visible',boxShadow:'none',borderRadius:'0'});toast('Making your PDF…');scrollTo(0,0);html2pdf().set({margin:8,filename:f.num.replace(/[^\w-]/g,'_')+'.pdf',html2canvas:{scale:2,scrollX:0,scrollY:0},jsPDF:{format:'a4'}}).from(c).save().then(()=>toast('PDF downloaded'),()=>toast('PDF failed. Use Print instead.'))},
 email(){if(!check())return;if(!/^\S+@\S+\.\S+$/.test(f.ce))return toast('Enter a valid client email');location.href=`mailto:${encodeURIComponent(f.ce)}?subject=${encodeURIComponent('Invoice '+f.num+' from '+f.bn)}&body=${encodeURIComponent(`Hello ${f.cn},\n\nPlease find invoice ${f.num} attached.\nBalance due: ${money(calc(f).bal,f.cur)}\nDue date: ${f.due}\n\nThank you,\n${f.bn}`)}`;toast('Remember to attach the PDF')},
 csv(){if(!db.inv.length)return toast('Save an invoice first');const q=x=>{let s=String(x);if(/^[=+\-@]/.test(s))s="'"+s;return'"'+s.replace(/"/g,'""')+'"'};file('invoices.csv','\ufeff'+[['Number','Date','Due','Client','Status','Currency','Total','Paid','Balance'],...db.inv.map(v=>{const t=calc(v);return[v.num,v.date,v.due,v.cn,stat(v),v.cur,t.total,t.paid,t.bal]})].map(a=>a.map(q).join(',')).join('\r\n'),'text/csv')},
+wipe(){ask('Delete ALL invoices, clients and items from this browser? This cannot be undone.',()=>{localStorage.removeItem('invoiceApp');location.reload()})},
 backup(){file('invoice-backup-'+day()+'.json',JSON.stringify(db),'application/json')}
 };
 function move(i,d){const j=i+d,a=f.items;if(j<0||j>=a.length)return toast('Already at the '+(d<0?'top':'bottom'));[a[i],a[j]]=[a[j],a[i]];redo();toast('Item moved')}
